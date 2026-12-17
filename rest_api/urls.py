@@ -16,6 +16,16 @@ from rest_api.media import (
     PoolAttestationDownloadView,
     RegistrationFileDownloadView,
 )
+from rest_api.cleaning_views import (
+    CleaningAssignmentDetailView,
+    CleaningAssignmentsView,
+    CleaningCampaignsView,
+    CleaningFamiliesView,
+    CleaningSlotDetailView,
+    CleaningSlotsImportView,
+    CleaningSlotsView,
+    CleaningTypesView,
+)
 
 urlpatterns = [
     path("login/", LoginView.as_view()),
@@ -31,4 +41,15 @@ urlpatterns = [
     # Téléchargement authentifié des fichiers (remplace l'accès public à /media/)
     path("registrations/<int:pk>/files/<str:field>/", RegistrationFileDownloadView.as_view()),
     path("legal-representatives/<int:pk>/pool-attestation/", PoolAttestationDownloadView.as_view()),
+    # ── Module Ménage ────────────────────────────────────────────────────────
+    path("cleaning/campaigns/", CleaningCampaignsView.as_view()),
+    path("cleaning/types/", CleaningTypesView.as_view()),
+    path("cleaning/families/", CleaningFamiliesView.as_view()),
+    path("cleaning/slots/import/", CleaningSlotsImportView.as_view()),
+    path("cleaning/slots/", CleaningSlotsView.as_view()),
+    path("cleaning/slots/<int:pk>/", CleaningSlotDetailView.as_view()),
+    path("cleaning/slots/<int:pk>", CleaningSlotDetailView.as_view()),
+    path("cleaning/assignments/", CleaningAssignmentsView.as_view()),
+    path("cleaning/assignments/<int:pk>/", CleaningAssignmentDetailView.as_view()),
+    path("cleaning/assignments/<int:pk>", CleaningAssignmentDetailView.as_view()),
 ]

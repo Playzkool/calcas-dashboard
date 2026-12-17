@@ -38,6 +38,8 @@ def _get_role(user):
         return "legal_representative"
     if RegistrationSupervisor.objects.filter(user=user).exists():
         return "registration_supervisor"
+    if user.groups.filter(name="menage_team").exists():
+        return "menage_team"
     return None
 
 

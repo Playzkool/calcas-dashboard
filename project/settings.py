@@ -30,6 +30,7 @@ INSTALLED_APPS = [
     'rest_framework',
     'rest_api',
     'registration',
+    'cleaning',
 ]
 
 MIDDLEWARE = [
@@ -118,6 +119,11 @@ LOGGING = {
             'propagate': True,
         },
         'registration': {
+            'handlers': ['console'],
+            'level': 'INFO',
+            'propagate': True,
+        },
+        'cleaning': {
             'handlers': ['console'],
             'level': 'INFO',
             'propagate': True,
