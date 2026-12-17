@@ -5,6 +5,7 @@ export type UserRole = 'legal_representative' | 'registration_supervisor' | 'men
 export interface AuthUser {
     username: string
     role: UserRole
+    roles?: UserRole[]
 }
 
 // ─── Emergency contact ────────────────────────────────────────────────────────

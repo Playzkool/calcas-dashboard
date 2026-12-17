@@ -45,7 +45,8 @@ interface LayoutProps {
 }
 
 export function Layout({ mode, onToggleMode, user, onLogout, page, onNavigate, children }: LayoutProps) {
-    const navItems = NAV_ITEMS.filter((item) => item.role === user.role);
+    const userRoles = user.roles && user.roles.length > 0 ? user.roles : [user.role];
+    const navItems = NAV_ITEMS.filter((item) => userRoles.includes(item.role));
     const [mobileOpen, setMobileOpen] = useState(false);
 
     const drawerContent = (

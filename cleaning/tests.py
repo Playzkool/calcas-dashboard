@@ -581,3 +581,13 @@ class CleaningApiTestCase(CleaningTestMixin, TestCase):
         self.assertEqual(_get_role(parent_user), "legal_representative")
         parent_user.groups.add(self.group)
         self.assertEqual(_get_role(parent_user), "menage_team")
+        from rest_api.views import _get_roles
+
+        self.assertEqual(
+            _get_roles(parent_user), ["menage_team", "legal_representative"]
+        )
+        self.client.force_login(parent_user)
+        res = self.client.get("/api/me/")
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.json()["role"], "menage_team")
+        self.assertEqual(res.json()["roles"], ["menage_team", "legal_representative"])

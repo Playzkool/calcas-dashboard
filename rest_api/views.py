@@ -33,16 +33,24 @@ from rest_api.serializers import (
 )
 
 
-def _get_role(user):
-    # L'équipe Ménage est composée de parents : le rôle menage_team doit primer
-    # sur legal_representative pour qu'un parent membre du groupe accède au calendrier.
+def _get_roles(user):
+    """Tous les rôles de l'utilisateur (un parent peut aussi être ménage).
+
+    Ordre = priorité : superviseur > équipe Ménage > parent.
+    """
+    roles = []
     if RegistrationSupervisor.objects.filter(user=user).exists():
-        return "registration_supervisor"
+        roles.append("registration_supervisor")
     if user.groups.filter(name="menage_team").exists():
-        return "menage_team"
+        roles.append("menage_team")
     if LegalRepresentative.objects.filter(user=user).exists():
-        return "legal_representative"
-    return None
+        roles.append("legal_representative")
+    return roles
+
+
+def _get_role(user):
+    roles = _get_roles(user)
+    return roles[0] if roles else None
 
 
 class LoginView(APIView):
@@ -60,7 +68,7 @@ class LoginView(APIView):
         role = _get_role(user)
         if role is None:
             return Response({"detail": "Aucun rôle attribué à ce compte."}, status=status.HTTP_403_FORBIDDEN)
-        return Response({"username": user.username, "role": role})
+        return Response({"username": user.username, "role": role, "roles": _get_roles(user)})
 
 
 class LogoutView(APIView):
@@ -78,7 +86,7 @@ class MeView(APIView):
 
     def get(self, request):
         role = _get_role(request.user)
-        return Response({"username": request.user.username, "role": role})
+        return Response({"username": request.user.username, "role": role, "roles": _get_roles(request.user)})
 
 
 class RegistrationsView(APIView):
