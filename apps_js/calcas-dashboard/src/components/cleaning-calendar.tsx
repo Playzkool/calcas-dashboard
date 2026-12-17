@@ -128,7 +128,7 @@ function slotColor(slot: CleaningSlot): string {
 }
 
 function slotLabel(slot: CleaningSlot): string {
-    if (slot.assignments.length === 0) return "À affecter";
+    if (slot.assignments.length === 0) return `${slot.slot_type.label} - à affecter`;
     const names = slot.assignments.map((a) => a.family.name).join(" + ");
     const binome = slot.assignments.length > 1 ? " (binôme)" : "";
     return `${slot.slot_type.label} — ${names}${binome}`;
