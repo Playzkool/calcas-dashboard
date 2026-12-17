@@ -6,6 +6,7 @@ import { AccountPage } from "./components/account-page";
 import { LegalRepresentativesList } from "./components/legal-representatives-list";
 import { RegistrationPage } from "./components/registration-page";
 import { RegistrationsList } from "./components/registrations-list";
+import { CleaningCalendar } from "./components/cleaning-calendar";
 import { useAppDispatch, useAppSelector } from "./hooks";
 import { fetchMe, logoutUser } from "./store/auth-slice";
 import type { UserRole } from "./types";
@@ -13,6 +14,7 @@ import type { UserRole } from "./types";
 const ROLE_DEFAULT_PAGE: Record<UserRole, Page> = {
     legal_representative: "registration",
     registration_supervisor: "registrations-list",
+    menage_team: "cleaning-calendar",
 };
 
 const PAGE_COMPONENTS: Record<Page, React.ReactNode> = {
@@ -20,6 +22,7 @@ const PAGE_COMPONENTS: Record<Page, React.ReactNode> = {
     account: <AccountPage />,
     "registrations-list": <RegistrationsList />,
     "legal-representatives": <LegalRepresentativesList />,
+    "cleaning-calendar": <CleaningCalendar />,
 };
 
 function App() {
@@ -30,13 +33,12 @@ function App() {
     const [mode, setMode] = useState<"light" | "dark">(prefersDark ? "dark" : "light");
     const theme = useMemo(() => createTheme({ palette: { mode } }), [mode]);
 
-    const [page, setPage] = useState<Page>("registration");
+    const [pageOverride, setPageOverride] = useState<Page | null>(null);
 
     useEffect(() => { dispatch(fetchMe()); }, [dispatch]);
 
-    useEffect(() => {
-        if (user) setPage(ROLE_DEFAULT_PAGE[user.role]);
-    }, [user]);
+    // Page par défaut selon le rôle, sauf navigation explicite de l'utilisateur.
+    const page: Page = pageOverride ?? (user ? ROLE_DEFAULT_PAGE[user.role] : "registration");
 
     let content: React.ReactNode;
     if (status === "idle" || status === "loading") {
@@ -55,7 +57,7 @@ function App() {
                 user={user!}
                 onLogout={() => dispatch(logoutUser())}
                 page={page}
-                onNavigate={setPage}
+                onNavigate={setPageOverride}
             >
                 {PAGE_COMPONENTS[page]}
             </Layout>

@@ -1,6 +1,6 @@
 import * as z from 'zod'
 
-export type UserRole = 'legal_representative' | 'registration_supervisor'
+export type UserRole = 'legal_representative' | 'registration_supervisor' | 'menage_team'
 
 export interface AuthUser {
     username: string
@@ -207,4 +207,63 @@ export interface RegistrationDetail {
     is_closed: boolean
     // Représentants légaux
     legal_representatives: LegalRepresentativeDetail[]
+}
+
+
+// ─── Module Ménage — calendrier des créneaux ─────────────────────────────────
+
+export type CleaningSlotStatus = 'a_affecter' | 'affecte' | 'realise'
+
+export type CleaningTypeCode = 'menage' | 'lessive'
+
+export interface CleaningType {
+    id: number
+    code: CleaningTypeCode
+    label: string
+    allows_binome: boolean
+}
+
+export interface CleaningFamilyMember {
+    id: number
+    firstname: string
+    lastname: string
+}
+
+export interface CleaningFamily {
+    id: number
+    name: string
+    is_single_parent: boolean
+    members: CleaningFamilyMember[]
+}
+
+export interface CleaningCampaign {
+    id: number
+    name: string
+    start_date: string
+    end_date: string
+    is_active: boolean
+}
+
+export interface CleaningAssignment {
+    id: number
+    family: { id: number; name: string }
+    share: number
+}
+
+export interface CleaningSlot {
+    id: number
+    date: string
+    slot_type: CleaningType
+    campaign: number
+    status: CleaningSlotStatus
+    is_past: boolean
+    assignments: CleaningAssignment[]
+}
+
+export interface CleaningImportReport {
+    created_menage: number
+    created_lessive: number
+    skipped_menage: number
+    skipped_lessive: number
+    campaign: { id: number; name: string }
 }
