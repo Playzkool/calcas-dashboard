@@ -571,3 +571,13 @@ class CleaningApiTestCase(CleaningTestMixin, TestCase):
         from rest_api.views import _get_role
 
         self.assertEqual(_get_role(self.user), "menage_team")
+
+    def test_role_menage_team_prime_sur_parent(self):
+        from rest_api.views import _get_role
+        from registration.models import LegalRepresentative
+
+        parent_user = User.objects.create_user(username="parent-menage", password="x")
+        LegalRepresentative.objects.create(user=parent_user)
+        self.assertEqual(_get_role(parent_user), "legal_representative")
+        parent_user.groups.add(self.group)
+        self.assertEqual(_get_role(parent_user), "menage_team")

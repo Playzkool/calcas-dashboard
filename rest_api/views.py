@@ -34,12 +34,14 @@ from rest_api.serializers import (
 
 
 def _get_role(user):
-    if LegalRepresentative.objects.filter(user=user).exists():
-        return "legal_representative"
+    # L'équipe Ménage est composée de parents : le rôle menage_team doit primer
+    # sur legal_representative pour qu'un parent membre du groupe accède au calendrier.
     if RegistrationSupervisor.objects.filter(user=user).exists():
         return "registration_supervisor"
     if user.groups.filter(name="menage_team").exists():
         return "menage_team"
+    if LegalRepresentative.objects.filter(user=user).exists():
+        return "legal_representative"
     return None
 
 
