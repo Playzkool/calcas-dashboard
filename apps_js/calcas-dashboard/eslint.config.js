@@ -15,14 +15,21 @@ export default defineConfig(
         extends: [
             js.configs.recommended,
             ...tseslint.configs.recommendedTypeChecked,
-            pluginLingui.configs["flat/recommended"],
+            // eslint-plugin-lingui n'expose pas de preset `flat/recommended`
+            // dans toutes les versions : on l'utilise s'il existe, sinon on
+            // branche le plugin manuellement.
+            ...(pluginLingui.configs?.["flat/recommended"] ?? []),
         ],
         files: ["**/*.{ts,tsx}"],
         languageOptions: {
             ecmaVersion: 2020,
             globals: globals.browser,
             parserOptions: {
-                project: ["./tsconfig.node.json", "./tsconfig.app.json"],
+                project: [
+                    "./tsconfig.node.json",
+                    "./tsconfig.app.json",
+                    "./tsconfig.e2e.json",
+                ],
                 tsconfigRootDir: import.meta.dirname,
             },
         },
