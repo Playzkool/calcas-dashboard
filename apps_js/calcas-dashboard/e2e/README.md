@@ -25,7 +25,7 @@ Vite (port 5173), puis arrête tout à la fin.
 | `.env` | **jamais** lu ni modifié (`load_dotenv()` neutralisé dans `project/e2e_settings.py`) |
 | Backend | `http://127.0.0.1:8000` (`manage.py runserver --noreload`) |
 | Frontend | `http://127.0.0.1:5173` (Vite dev, proxy `/api` → 8000) |
-| Fichier `.ods` testé | `/home/hermes/Nextcloud/informatique/Calandreta/jours-26-27.ods` (surchargeable via `E2E_ODS_PATH`) |
+| Fichier `.ods` testé | `tests/fixtures/jours-26-27.ods` (surchargeable via `E2E_ODS_PATH`) |
 
 ## Données de test (créées par `tools/e2e_prepare.py`)
 

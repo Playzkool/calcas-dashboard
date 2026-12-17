@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { defineConfig, devices } from "@playwright/test";
 
 /**
@@ -11,10 +12,10 @@ import { defineConfig, devices } from "@playwright/test";
  */
 const REPO_ROOT = new URL("../../", import.meta.url).pathname;
 const ODS_PATH =
-    process.env.E2E_ODS_PATH ??
-    "/home/hermes/Nextcloud/informatique/Calandreta/jours-26-27.ods";
+    process.env.E2E_ODS_PATH ?? `${REPO_ROOT}tests/fixtures/jours-26-27.ods`;
+const LOCAL_PYTHON = "/home/hermes/.venvs/calcas-dashboard/bin/python";
 const PYTHON =
-    process.env.E2E_PYTHON ?? "/home/hermes/.venvs/calcas-dashboard/bin/python";
+    process.env.E2E_PYTHON ?? (existsSync(LOCAL_PYTHON) ? LOCAL_PYTHON : "python3");
 
 export default defineConfig({
     testDir: "./e2e",

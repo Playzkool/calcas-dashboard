@@ -28,7 +28,9 @@ from cleaning.services import (
 )
 from registration.models import LegalRepresentative, Pupil, PupilLegalRepresentative
 
-ODS_PATH = "/home/hermes/Nextcloud/informatique/Calandreta/jours-26-27.ods"
+ODS_PATH = os.environ.get("ODS_PATH") or os.path.join(
+    os.path.dirname(__file__), "..", "tests", "fixtures", "jours-26-27.ods"
+)
 
 
 class OutWriter:

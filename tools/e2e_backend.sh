@@ -7,7 +7,13 @@ set -e
 REPO_ROOT=$(cd "$(dirname "$0")/.." && pwd)
 cd "$REPO_ROOT"
 
-PYTHON=${PYTHON:-/home/hermes/.venvs/calcas-dashboard/bin/python}
+if [ -z "${PYTHON:-}" ]; then
+    if [ -x /home/hermes/.venvs/calcas-dashboard/bin/python ]; then
+        PYTHON=/home/hermes/.venvs/calcas-dashboard/bin/python
+    else
+        PYTHON=python3
+    fi
+fi
 export DJANGO_SETTINGS_MODULE=project.e2e_settings
 export PYTHONUNBUFFERED=1
 # E2E_DB_PATH reste optionnel : project.e2e_settings calcule un chemin

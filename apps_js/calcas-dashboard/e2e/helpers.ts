@@ -8,9 +8,10 @@ export const DATE_LESSIVE = "2026-12-25"; // vendredi
 export const MENAGE_USER = { username: "menage_e2e", password: "e2e-menage-2026" };
 export const PARENT_USER = { username: "parent_e2e", password: "e2e-parent-2026" };
 
+const REPO_ROOT = new URL("../../../", import.meta.url).pathname;
+
 export const ODS_PATH =
-    process.env.E2E_ODS_PATH ??
-    "/home/hermes/Nextcloud/informatique/Calandreta/jours-26-27.ods";
+    process.env.E2E_ODS_PATH ?? `${REPO_ROOT}tests/fixtures/jours-26-27.ods`;
 
 export interface SlotApi {
     id: number;
