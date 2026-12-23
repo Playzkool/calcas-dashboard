@@ -29,6 +29,7 @@
 | F7 | Vue Parent | Score ménage/lessive, créneaux à venir, réalisés, préférence de notification, tuto | Familles liées aux parents + affectations |
 | F8 | Notifications | Rappels mail aux familles (désactivables) + alerte du samedi à l'équipe | F7 + SMTP |
 | F9 | Tuto ménage | Page d'aide statique | — |
+| F10 | Saisie des parents / familles | Saisie des parents (et création/mise à jour des familles) pour les nouveaux élèves par l'équipe pédagogique | Familles + auto-sync |
 
 **Socle (invisible)** : app `cleaning/`, modèles, lien famille ↔ `LegalRepresentative`, groupe `menage_team`, enregistrement admin, droits par rôle.
 
@@ -63,11 +64,10 @@ L'équipe voit l'avancement de chaque famille (ménage et lessive séparés), l'
 - Écran Familles (04) + écran Détail famille (07).
 - Tableau de bord (01) : KPI et alertes.
 
-### Étape 3 — L'automatisation (F6)
+### Étape 3 — La saisie des parents (F10)
 
-Seulement quand les quotas sont fiables.
-- Moteur de répartition « tour à tour par famille » (service + endpoint), période configurable, règle de janvier, ignore les créneaux passés et déjà affectés.
-- Option à trancher : mode « proposition » (aperçu avant application) ou application directe.
+L'équipe pédagogique saisit les parents / familles des nouveaux élèves.
+- Saisie des parents et rattachement aux familles (selon les règles de l'étape 1 : parents d'un même élève = une famille, nom = nom du premier enfant, monoparentale déduite).
 
 ### Étape 4 — Les parents (F7 + F9)
 
@@ -80,6 +80,12 @@ On ouvre la vue Parent quand les plannings sont corrects. Lecture seule, sans em
 - Alerte du samedi à l'équipe Ménage (créneaux non planifiés dans les 2 prochaines semaines).
 - Rappels mail aux familles (désactivables par famille).
 
+### Étape 6 — L'automatisation de la répartition (F6)
+
+Seulement quand les quotas sont fiables.
+- Moteur de répartition « tour à tour par famille » (service + endpoint), période configurable, règle de janvier, ignore les créneaux passés et déjà affectés.
+- Option à trancher : mode « proposition » (aperçu avant application) ou application directe.
+
 ---
 
 ## Points à trancher
@@ -87,7 +93,7 @@ On ouvre la vue Parent quand les plannings sont corrects. Lecture seule, sans em
 1. **Création des prochaines familles** — ✅ tranché 2026-12-17 : automatique (rattachement à la création/modification d'un élève ou représentant légal), regroupement par élève commun, monoparentale déduite (1 seul représentant légal). La recomposition familiale complexe reste hors périmètre V1 (cf. spec §7).
 2. Nom de la branche Git (suggestion : `feature/cleaning-module`).
 3. Outil actuel de l'équipe Ménage (Excel partagé ?) — pour caler l'arrêt du fichier avec l'étape 1.
-4. Mode « proposition » de l'algorithme (étape 3) : oui / non.
+4. Mode « proposition » de l'algorithme (étape 6) : oui / non.
 5. Phrase incomplète du doc relu : « il ne faut affecter que les créneaux qui ont… » (lecture proposée : « qui n'ont pas encore été affectés »).
 6. Valeurs de quotas par défaut (8/4/4/2) et contenu du tuto à valider avec l'équipe Ménage.
 7. Rappels mail J−7 / J−1 en V1 ou après ?
