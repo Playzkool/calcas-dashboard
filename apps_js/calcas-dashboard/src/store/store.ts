@@ -8,6 +8,7 @@ import registrationReducer from "./registration-slice";
 import registrationDetailReducer from "./registration-detail-slice";
 import registrationsListReducer from "./registrations-list-slice";
 import cleaningReducer from "./cleaning-slice";
+import cleaningDashboardReducer from "./cleaning-dashboard-slice";
 
 const combinedReducer = combineReducers({
     auth: authReducer,
@@ -19,6 +20,7 @@ const combinedReducer = combineReducers({
     registrationsList: registrationsListReducer,
     legalRepresentatives: legalRepresentativesReducer,
     cleaning: cleaningReducer,
+    cleaningDashboard: cleaningDashboardReducer,
 });
 
 // On logout, reset every slice to its initialState by passing undefined as state.

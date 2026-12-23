@@ -2,6 +2,7 @@ from django.contrib import admin
 
 from cleaning.models import (
     CleaningCampaign,
+    CleaningSettings,
     CleaningSlot,
     CleaningSlotType,
     Family,
@@ -24,7 +25,14 @@ class CleaningSlotInline(admin.TabularInline):
 
 @admin.register(Family)
 class FamilyAdmin(admin.ModelAdmin):
-    list_display = ("name", "member_count", "is_single_parent", "created_at")
+    list_display = (
+        "name",
+        "member_count",
+        "is_single_parent",
+        "quota_menage_override",
+        "quota_lessive_override",
+        "created_at",
+    )
     search_fields = ("name", "members__legal_representative__lastname")
     list_filter = ("created_at",)
     inlines = (FamilyMemberInline,)
@@ -64,6 +72,17 @@ class CleaningSlotAdmin(admin.ModelAdmin):
     search_fields = ("campaign__name",)
     date_hierarchy = "date"
     raw_id_fields = ("campaign", "slot_type")
+
+
+@admin.register(CleaningSettings)
+class CleaningSettingsAdmin(admin.ModelAdmin):
+    list_display = ("quota_menage", "quota_lessive")
+
+    def has_add_permission(self, request):
+        return not CleaningSettings.objects.exists()
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 
 
 @admin.register(FamilyCleaningAssignment)

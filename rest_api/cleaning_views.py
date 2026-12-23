@@ -22,6 +22,8 @@ from cleaning.models import (
 from cleaning.services import (
     InvalidOdsFile,
     assign_family,
+    dashboard_payload,
+    get_cleaning_settings,
     import_slots_from_ods,
     unassign,
 )
@@ -29,6 +31,7 @@ from rest_api.cleaning_serializers import (
     CleaningCampaignSerializer,
     CleaningSlotSerializer,
     CleaningSlotTypeSerializer,
+    FamilyDetailSerializer,
     FamilySerializer,
 )
 
@@ -78,9 +81,122 @@ class CleaningTypesView(CleaningBaseView):
 class CleaningFamiliesView(CleaningBaseView):
     def get(self, request):
         qs = Family.objects.prefetch_related(
-            "members__legal_representative"
+            "members__legal_representative__user"
         ).order_by("name", "id")
-        return Response(FamilySerializer(qs, many=True).data)
+        serializer = FamilySerializer(
+            qs, many=True, context={"settings": get_cleaning_settings()}
+        )
+        return Response(serializer.data)
+
+
+def _validate_quota_value(value, label, minimum):
+    """Valide un quota entier dans [minimum, 99]. Retourne (valeur, erreur)."""
+    if isinstance(value, bool) or not isinstance(value, int):
+        return None, f"{label} doit être un entier."
+    if value < minimum:
+        return None, f"{label} doit être supérieur ou égal à {minimum}."
+    if value > 99:
+        return None, f"{label} doit être inférieur ou égal à 99."
+    return value, None
+
+
+class CleaningSettingsView(CleaningBaseView):
+    parser_classes = (JSONParser,)
+
+    def get(self, request):
+        settings = get_cleaning_settings()
+        return Response(
+            {
+                "quota_menage": settings.quota_menage,
+                "quota_lessive": settings.quota_lessive,
+            }
+        )
+
+    def patch(self, request):
+        settings = get_cleaning_settings()
+        data = request.data or {}
+        updates = {}
+        for field, label in (
+            ("quota_menage", "Le quota ménage"),
+            ("quota_lessive", "Le quota lessive"),
+        ):
+            if field in data:
+                value, error = _validate_quota_value(data[field], label, 1)
+                if error:
+                    return Response(
+                        {"detail": error}, status=status.HTTP_400_BAD_REQUEST
+                    )
+                updates[field] = value
+        for field, value in updates.items():
+            setattr(settings, field, value)
+        if updates:
+            settings.save()
+        return Response(
+            {
+                "quota_menage": settings.quota_menage,
+                "quota_lessive": settings.quota_lessive,
+            }
+        )
+
+
+class CleaningFamilyDetailView(CleaningBaseView):
+    parser_classes = (JSONParser,)
+
+    def _family(self, pk):
+        return (
+            Family.objects.prefetch_related("members__legal_representative__user")
+            .filter(pk=pk)
+            .first()
+        )
+
+    def get(self, request, pk):
+        family = self._family(pk)
+        if family is None:
+            return Response(
+                {"detail": "Famille introuvable."}, status=status.HTTP_404_NOT_FOUND
+            )
+        serializer = FamilyDetailSerializer(
+            family, context={"settings": get_cleaning_settings()}
+        )
+        return Response(serializer.data)
+
+    def patch(self, request, pk):
+        family = self._family(pk)
+        if family is None:
+            return Response(
+                {"detail": "Famille introuvable."}, status=status.HTTP_404_NOT_FOUND
+            )
+        data = request.data or {}
+        updates = {}
+        for field, label in (
+            ("quota_menage_override", "Le quota ménage personnalisé"),
+            ("quota_lessive_override", "Le quota lessive personnalisé"),
+        ):
+            if field not in data:
+                continue
+            value = data[field]
+            if value is None:
+                updates[field] = None
+                continue
+            value, error = _validate_quota_value(value, label, 0)
+            if error:
+                return Response(
+                    {"detail": error}, status=status.HTTP_400_BAD_REQUEST
+                )
+            updates[field] = value
+        for field, value in updates.items():
+            setattr(family, field, value)
+        if updates:
+            family.save(update_fields=list(updates.keys()))
+        serializer = FamilyDetailSerializer(
+            family, context={"settings": get_cleaning_settings()}
+        )
+        return Response(serializer.data)
+
+
+class CleaningDashboardView(CleaningBaseView):
+    def get(self, request):
+        return Response(dashboard_payload())
 
 
 class CleaningSlotsView(CleaningBaseView):

@@ -572,6 +572,365 @@ class CleaningApiTestCase(CleaningTestMixin, TestCase):
 
         self.assertEqual(_get_role(self.user), "menage_team")
 
+# ── Quotas et progression (étape 2) ───────────────────────────────────────────
+
+
+class QuotaRulesTestCase(CleaningTestMixin, TestCase):
+    def test_default_settings(self):
+        from cleaning.models import CleaningSettings
+        from cleaning.services import get_cleaning_settings
+
+        settings = get_cleaning_settings()
+        self.assertEqual(settings.quota_menage, 8)
+        self.assertEqual(settings.quota_lessive, 4)
+        self.assertEqual(CleaningSettings.objects.count(), 1)
+
+    def test_global_quota_for_two_parent_family(self):
+        from cleaning.services import effective_quota, get_cleaning_settings
+
+        family = self.make_family("DUPONT")
+        for username, first in (("p1@example.com", "Marie"), ("p2@example.com", "Paul")):
+            user = self.make_user(username)
+            rep = self.make_legal_representative(user, firstname=first)
+            FamilyMember.objects.create(family=family, legal_representative=rep)
+        self.assertFalse(family.is_single_parent)
+        settings = get_cleaning_settings()
+        self.assertEqual(effective_quota(family, "menage", settings), 8)
+        self.assertEqual(effective_quota(family, "lessive", settings), 4)
+
+    def test_single_parent_quota_halved(self):
+        from cleaning.services import effective_quota, get_cleaning_settings
+
+        family = self.make_family("SOLO")
+        rep = self.make_legal_representative(self.make_user("solo@example.com"))
+        FamilyMember.objects.create(family=family, legal_representative=rep)
+        self.assertTrue(family.is_single_parent)
+        settings = get_cleaning_settings()
+        settings.quota_menage = 7
+        settings.save()
+        self.assertEqual(str(effective_quota(family, "menage", settings)), "3.5")
+        self.assertEqual(str(effective_quota(family, "lessive", settings)), "2")
+
+    def test_override_wins_and_is_not_halved(self):
+        from cleaning.services import effective_quota, get_cleaning_settings
+
+        family = self.make_family("OVR")
+        rep = self.make_legal_representative(self.make_user("ovr@example.com"))
+        FamilyMember.objects.create(family=family, legal_representative=rep)
+        family.quota_menage_override = 5
+        family.save()
+        self.assertEqual(effective_quota(family, "menage", get_cleaning_settings()), 5)
+        self.assertEqual(effective_quota(family, "lessive", get_cleaning_settings()), 2)
+
+
+class FamilyProgressTestCase(CleaningTestMixin, TestCase):
+    def test_realise_planifie_binome_half_and_status(self):
+        from cleaning.services import family_progress
+
+        today = date.today()
+        family = self.make_family("PROG")
+        other = self.make_family("AUTRE")
+        # Passé : 1.0 + 0.5 (binôme) = 1.5 ; futur : 1.0 + 0.5 = 1.5
+        past1 = self.make_slot(day=today - timedelta(days=5))
+        FamilyCleaningAssignment.objects.create(slot=past1, family=family, share=1.0)
+        past2 = self.make_slot(day=today - timedelta(days=4))
+        FamilyCleaningAssignment.objects.create(slot=past2, family=family, share=0.5)
+        FamilyCleaningAssignment.objects.create(slot=past2, family=other, share=0.5)
+        future1 = self.make_slot(day=today + timedelta(days=2))
+        FamilyCleaningAssignment.objects.create(slot=future1, family=family, share=1.0)
+        future2 = self.make_slot(day=today + timedelta(days=3))
+        FamilyCleaningAssignment.objects.create(slot=future2, family=family, share=0.5)
+        FamilyCleaningAssignment.objects.create(slot=future2, family=other, share=0.5)
+
+        progress = family_progress(family)
+        menage = progress["menage"]
+        self.assertEqual(str(menage["realise"]), "1.5")
+        self.assertEqual(str(menage["planifie"]), "1.5")
+        self.assertEqual(str(menage["attendu"]), "8")
+        self.assertEqual(menage["status"], "non_planifie")
+        lessive = progress["lessive"]
+        self.assertEqual(str(lessive["realise"]), "0")
+        self.assertEqual(str(lessive["planifie"]), "0")
+        self.assertEqual(lessive["status"], "non_planifie")
+
+    def test_status_termine_and_planifie(self):
+        from cleaning.services import family_progress
+
+        today = date.today()
+        family = self.make_family("ST")
+        family.quota_menage_override = 2
+        family.save()
+        past = self.make_slot(day=today - timedelta(days=1))
+        FamilyCleaningAssignment.objects.create(slot=past, family=family, share=1.0)
+        future = self.make_slot(day=today + timedelta(days=1))
+        FamilyCleaningAssignment.objects.create(slot=future, family=family, share=1.0)
+        self.assertEqual(family_progress(family)["menage"]["status"], "planifie")
+
+        family3 = self.make_family("ST3")
+        family3.quota_menage_override = 2
+        family3.save()
+        p1 = self.make_slot(day=today - timedelta(days=3))
+        p2 = self.make_slot(day=today - timedelta(days=4))
+        FamilyCleaningAssignment.objects.create(slot=p1, family=family3, share=1.0)
+        FamilyCleaningAssignment.objects.create(slot=p2, family=family3, share=1.0)
+        self.assertEqual(family_progress(family3)["menage"]["status"], "termine")
+
+
+class CleaningStep2ApiTestCase(CleaningTestMixin, TestCase):
+    def setUp(self):
+        super().setUp()
+        self.group, _ = Group.objects.get_or_create(name="menage_team")
+        self.user = self.make_user("menage2@example.com")
+        self.user.groups.add(self.group)
+        self.client.force_login(self.user)
+
+    def make_family_with_parents(self, name="BONNET", count=2):
+        family = self.make_family(name)
+        reps = []
+        for i in range(count):
+            first = "Sophie" if i == 0 else "Marc"
+            user = self.make_user(f"{name.lower()}{i}@example.com")
+            rep = self.make_legal_representative(
+                user, firstname=first, lastname=name
+            )
+            FamilyMember.objects.create(family=family, legal_representative=rep)
+            reps.append(rep)
+        return family, reps
+
+    # ── Settings ──
+
+    def test_get_settings_default(self):
+        response = self.client.get("/api/cleaning/settings/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {"quota_menage": 8, "quota_lessive": 4})
+
+    def test_patch_settings_partial(self):
+        response = self.client.patch(
+            "/api/cleaning/settings/",
+            data={"quota_menage": 10},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {"quota_menage": 10, "quota_lessive": 4})
+
+    def test_patch_settings_invalid_returns_400(self):
+        for payload in (
+            {"quota_menage": 0},
+            {"quota_lessive": 100},
+            {"quota_menage": "huit"},
+            {"quota_lessive": True},
+        ):
+            response = self.client.patch(
+                "/api/cleaning/settings/",
+                data=payload,
+                content_type="application/json",
+            )
+            self.assertEqual(response.status_code, 400, payload)
+            self.assertIn("detail", response.json())
+
+    # ── Familles ──
+
+    def test_families_list_enriched(self):
+        family, reps = self.make_family_with_parents()
+        pupil = Pupil.objects.create(firstname="Léa", lastname="BONNET")
+        PupilLegalRepresentative.objects.create(
+            pupil=pupil, legal_representative=reps[0]
+        )
+        past = self.make_slot(day=date.today() - timedelta(days=1))
+        FamilyCleaningAssignment.objects.create(slot=past, family=family, share=1.0)
+        future = self.make_slot(day=date.today() + timedelta(days=1))
+        FamilyCleaningAssignment.objects.create(slot=future, family=family, share=1.0)
+
+        response = self.client.get("/api/cleaning/families/")
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()[0]
+        self.assertEqual(payload["name"], "BONNET")
+        self.assertFalse(payload["is_single_parent"])
+        self.assertIn("members", payload)
+        self.assertEqual(payload["parents"], ["Sophie BONNET", "Marc BONNET"])
+        self.assertEqual(payload["pupils"], ["Léa BONNET"])
+        self.assertEqual(payload["quota_menage"], 8.0)
+        self.assertEqual(payload["quota_lessive"], 4.0)
+        self.assertIsNone(payload["quota_menage_override"])
+        self.assertIsNone(payload["quota_lessive_override"])
+        menage = payload["progress"]["menage"]
+        self.assertEqual(menage["realise"], 1.0)
+        self.assertEqual(menage["planifie"], 1.0)
+        self.assertEqual(menage["attendu"], 8.0)
+        self.assertEqual(menage["status"], "non_planifie")
+        self.assertEqual(payload["progress"]["lessive"]["attendu"], 4.0)
+
+    def test_family_parent_name_fallback_username(self):
+        family = self.make_family("ANON")
+        user = self.make_user("fallback@example.com")
+        rep = self.make_legal_representative(user, firstname="", lastname="")
+        FamilyMember.objects.create(family=family, legal_representative=rep)
+        response = self.client.get("/api/cleaning/families/")
+        self.assertEqual(response.json()[0]["parents"], ["fallback@example.com"])
+
+    def test_family_detail_assignments_and_state(self):
+        family, _ = self.make_family_with_parents(count=1)
+        other, _ = self.make_family_with_parents("MARTIN", count=1)
+        past = self.make_slot(day=date.today() - timedelta(days=2))
+        a1 = FamilyCleaningAssignment.objects.create(
+            slot=past, family=family, share=0.5
+        )
+        FamilyCleaningAssignment.objects.create(slot=past, family=other, share=0.5)
+        future = self.make_slot(day=date.today() + timedelta(days=2))
+        lessive_slot = self.make_slot(
+            day=date.today() + timedelta(days=3), slot_type=self.lessive
+        )
+        a2 = FamilyCleaningAssignment.objects.create(
+            slot=future, family=family, share=1.0
+        )
+        a3 = FamilyCleaningAssignment.objects.create(
+            slot=lessive_slot, family=family, share=1.0
+        )
+        response = self.client.get(f"/api/cleaning/families/{family.id}/")
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        self.assertEqual(payload["quota_menage"], 4.0)
+        self.assertEqual(len(payload["assignments"]), 3)
+        self.assertEqual(
+            [a["id"] for a in payload["assignments"]], [a1.id, a2.id, a3.id]
+        )
+        first = payload["assignments"][0]
+        self.assertEqual(first["slot_id"], past.id)
+        self.assertEqual(first["date"], past.date.isoformat())
+        self.assertEqual(first["slot_type"], "menage")
+        self.assertEqual(first["slot_type_label"], "Ménage")
+        self.assertEqual(first["part"], 0.5)
+        self.assertEqual(first["state"], "realise")
+        self.assertEqual(payload["assignments"][1]["state"], "a_venir")
+        self.assertEqual(payload["assignments"][2]["slot_type"], "lessive")
+
+    def test_patch_family_override_and_reset(self):
+        family, _ = self.make_family_with_parents()
+        response = self.client.patch(
+            f"/api/cleaning/families/{family.id}/",
+            data={"quota_menage_override": 6},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["quota_menage_override"], 6)
+        self.assertEqual(response.json()["quota_menage"], 6.0)
+        self.assertEqual(response.json()["quota_lessive"], 4.0)
+
+        response = self.client.patch(
+            f"/api/cleaning/families/{family.id}/",
+            data={"quota_menage_override": None},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertIsNone(response.json()["quota_menage_override"])
+        self.assertEqual(response.json()["quota_menage"], 8.0)
+
+    def test_patch_family_override_invalid_returns_400(self):
+        family, _ = self.make_family_with_parents()
+        for value in (-1, 100, "six", 2.5, True):
+            response = self.client.patch(
+                f"/api/cleaning/families/{family.id}/",
+                data={"quota_lessive_override": value},
+                content_type="application/json",
+            )
+            self.assertEqual(response.status_code, 400, value)
+            self.assertIn("detail", response.json())
+
+    # ── Dashboard ──
+
+    def test_dashboard_kpis_and_alerts(self):
+        today = date.today()
+        active_family, _ = self.make_family_with_parents("ACTIVE")
+        pupil = Pupil.objects.create(firstname="Léa", lastname="ACTIVE")
+        PupilLegalRepresentative.objects.create(
+            pupil=pupil,
+            legal_representative=active_family.members.first().legal_representative,
+        )
+        # Famille sans élève ne compte pas dans active_families.
+        self.make_family("VIDE")
+
+        assigned_past = self.make_slot(day=today - timedelta(days=1))
+        FamilyCleaningAssignment.objects.create(
+            slot=assigned_past, family=active_family, share=1.0
+        )
+        # Binôme : 1 créneau affecté.
+        assigned_binome = self.make_slot(day=today - timedelta(days=2))
+        other, _ = self.make_family_with_parents("OTHER")
+        FamilyCleaningAssignment.objects.create(
+            slot=assigned_binome, family=active_family, share=0.5
+        )
+        FamilyCleaningAssignment.objects.create(
+            slot=assigned_binome, family=other, share=0.5
+        )
+        # Non affectés : dans les 2 semaines, après, et avant today.
+        unassigned_soon = self.make_slot(day=today + timedelta(days=1))
+        unassigned_edge = self.make_slot(day=today + timedelta(days=14))
+        unassigned_later = self.make_slot(day=today + timedelta(days=15))
+        self.make_slot(day=today - timedelta(days=3))
+        lessive_soon = self.make_slot(
+            day=today + timedelta(days=1), slot_type=self.lessive
+        )
+
+        response = self.client.get("/api/cleaning/dashboard/")
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        self.assertEqual(
+            payload["campaign"], {"id": self.campaign.id, "name": "2026-2027"}
+        )
+        self.assertEqual(payload["kpis"]["total_slots"], 7)
+        self.assertEqual(payload["kpis"]["assigned_slots"], 2)
+        self.assertEqual(payload["kpis"]["unassigned_slots"], 5)
+        self.assertEqual(payload["kpis"]["active_families"], 1)
+        self.assertEqual(
+            payload["progress"]["menage"], {"total": 6, "assigned": 2, "unassigned": 4}
+        )
+        self.assertEqual(
+            payload["progress"]["lessive"], {"total": 1, "assigned": 0, "unassigned": 1}
+        )
+        self.assertEqual(
+            payload["alerts"]["unassigned_next_two_weeks"],
+            {"menage": 2, "lessive": 1},
+        )
+        alert_ids = [s["id"] for s in payload["alerts"]["unassigned_slots"]]
+        self.assertEqual(
+            alert_ids, [unassigned_soon.id, lessive_soon.id, unassigned_edge.id]
+        )
+        by_id = {s["id"]: s for s in payload["alerts"]["unassigned_slots"]}
+        self.assertEqual(by_id[unassigned_soon.id]["slot_type"], "menage")
+        self.assertEqual(by_id[unassigned_soon.id]["slot_type_label"], "Ménage")
+        self.assertEqual(by_id[lessive_soon.id]["slot_type_label"], "Lessive")
+
+    # ── Droits ──
+
+    def test_permissions_parent_and_anonymous(self):
+        family, _ = self.make_family_with_parents(count=1)
+        parent = self.make_user("parent-non-menage@example.com")
+        LegalRepresentative.objects.create(
+            user=parent, firstname="Parent", lastname="NonMenage"
+        )
+        self.client.force_login(parent)
+        endpoints = [
+            ("get", "/api/cleaning/settings/"),
+            ("patch", "/api/cleaning/settings/"),
+            ("get", "/api/cleaning/families/"),
+            ("get", f"/api/cleaning/families/{family.id}/"),
+            ("patch", f"/api/cleaning/families/{family.id}/"),
+            ("get", "/api/cleaning/dashboard/"),
+        ]
+        for method, url in endpoints:
+            if method == "get":
+                response = self.client.get(url)
+            else:
+                response = self.client.patch(
+                    url, data={}, content_type="application/json"
+                )
+            self.assertEqual(response.status_code, 403, (method, url))
+
+        self.client.logout()
+        for _, url in endpoints:
+            response = self.client.get(url)
+            self.assertIn(response.status_code, (401, 403), url)
+
     def test_role_menage_team_prime_sur_parent(self):
         from rest_api.views import _get_role
         from registration.models import LegalRepresentative

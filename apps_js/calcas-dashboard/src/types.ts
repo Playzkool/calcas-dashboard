@@ -268,3 +268,84 @@ export interface CleaningImportReport {
     skipped_lessive: number
     campaign: { id: number; name: string }
 }
+
+// ─── Module Ménage — étape 2 (quotas, familles, tableau de bord) ─────────────
+
+export type CleaningProgressStatus = 'termine' | 'planifie' | 'non_planifie'
+
+export interface CleaningProgress {
+    realise: number
+    planifie: number
+    attendu: number
+    status: CleaningProgressStatus
+}
+
+export interface CleaningFamilyProgress {
+    menage: CleaningProgress
+    lessive: CleaningProgress
+}
+
+export interface CleaningFamilySummary {
+    id: number
+    name: string
+    is_single_parent: boolean
+    parents: string[]
+    pupils: string[]
+    quota_menage: number
+    quota_lessive: number
+    quota_menage_override: number | null
+    quota_lessive_override: number | null
+    progress: CleaningFamilyProgress
+}
+
+export type CleaningFamilyAssignmentState = 'realise' | 'a_venir'
+
+export interface CleaningFamilyAssignmentDetail {
+    id: number
+    slot_id: number
+    date: string
+    slot_type: CleaningTypeCode
+    slot_type_label: string
+    part: number
+    state: CleaningFamilyAssignmentState
+}
+
+export interface CleaningFamilyDetail extends CleaningFamilySummary {
+    assignments: CleaningFamilyAssignmentDetail[]
+}
+
+export interface CleaningSettings {
+    quota_menage: number
+    quota_lessive: number
+}
+
+export interface CleaningDashboardProgressType {
+    total: number
+    assigned: number
+    unassigned: number
+}
+
+export interface CleaningDashboardAlertSlot {
+    id: number
+    date: string
+    slot_type: CleaningTypeCode
+    slot_type_label: string
+}
+
+export interface CleaningDashboard {
+    campaign: { id: number; name: string } | null
+    kpis: {
+        total_slots: number
+        assigned_slots: number
+        unassigned_slots: number
+        active_families: number
+    }
+    progress: {
+        menage: CleaningDashboardProgressType
+        lessive: CleaningDashboardProgressType
+    }
+    alerts: {
+        unassigned_next_two_weeks: { menage: number; lessive: number }
+        unassigned_slots: CleaningDashboardAlertSlot[]
+    }
+}
