@@ -24,6 +24,10 @@ export type Page =
     | "registrations-list"
     | "legal-representatives"
     | "cleaning-calendar"
+    | "cleaning-dashboard"
+    | "cleaning-families"
+    | "cleaning-family-detail"
+    | "cleaning-quotas"
     | "account";
 
 const NAV_ITEMS: { label: string; page: Page; role: UserRole }[] = [
@@ -31,7 +35,10 @@ const NAV_ITEMS: { label: string; page: Page; role: UserRole }[] = [
     { label: "Mon compte", page: "account", role: "legal_representative" },
     { label: "Inscriptions", page: "registrations-list", role: "registration_supervisor" },
     { label: "Représentants légaux", page: "legal-representatives", role: "registration_supervisor" },
+    { label: "Tableau de bord", page: "cleaning-dashboard", role: "menage_team" },
     { label: "Calendrier", page: "cleaning-calendar", role: "menage_team" },
+    { label: "Familles", page: "cleaning-families", role: "menage_team" },
+    { label: "Quotas", page: "cleaning-quotas", role: "menage_team" },
 ];
 
 interface LayoutProps {
@@ -56,7 +63,10 @@ export function Layout({ mode, onToggleMode, user, onLogout, page, onNavigate, c
                 {navItems.map(({ label, page: p }) => (
                     <ListItem key={p} disablePadding>
                         <ListItemButton
-                            selected={page === p}
+                            selected={
+                                page === p ||
+                                (p === "cleaning-families" && page === "cleaning-family-detail")
+                            }
                             onClick={() => { onNavigate(p); setMobileOpen(false); }}
                         >
                             <ListItemText primary={label} />

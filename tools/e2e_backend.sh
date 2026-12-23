@@ -24,4 +24,5 @@ fi
 
 "$PYTHON" tools/e2e_prepare.py
 
-exec "$PYTHON" manage.py runserver 127.0.0.1:8000 --noreload --settings=project.e2e_settings
+PORT="${E2E_BACKEND_PORT:-8000}"
+exec "$PYTHON" manage.py runserver "127.0.0.1:${PORT}" --noreload --settings=project.e2e_settings

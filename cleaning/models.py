@@ -5,6 +5,34 @@ from django.db import models
 from registration.models import LegalRepresentative
 
 
+class CleaningSettings(models.Model):
+    """Paramètres globaux du module Ménage (singleton, pk=1)."""
+
+    quota_menage = models.PositiveIntegerField(
+        default=8, verbose_name="Quota ménage annuel"
+    )
+    quota_lessive = models.PositiveIntegerField(
+        default=4, verbose_name="Quota lessive annuel"
+    )
+
+    class Meta:
+        app_label = "cleaning"
+        verbose_name = "Paramètres du ménage"
+        verbose_name_plural = "Paramètres du ménage"
+
+    def save(self, *args, **kwargs):
+        self.pk = 1
+        super().save(*args, **kwargs)
+
+    @classmethod
+    def get_solo(cls):
+        obj, _ = cls.objects.get_or_create(pk=1)
+        return obj
+
+    def __str__(self):
+        return "Paramètres du ménage"
+
+
 class CleaningSlotType(models.Model):
     """Type de créneau : ménage (avec binôme possible) ou lessive."""
 
@@ -42,6 +70,16 @@ class Family(models.Model):
     """Famille regroupant des représentants légaux (parents)."""
 
     name = models.CharField(max_length=200, verbose_name="Nom")
+    quota_menage_override = models.PositiveIntegerField(
+        null=True,
+        blank=True,
+        verbose_name="Quota ménage personnalisé",
+    )
+    quota_lessive_override = models.PositiveIntegerField(
+        null=True,
+        blank=True,
+        verbose_name="Quota lessive personnalisé",
+    )
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="Créé le")
 
     class Meta:

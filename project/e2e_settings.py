@@ -55,11 +55,17 @@ DEBUG = True
 
 ALLOWED_HOSTS = ["127.0.0.1", "localhost", "testserver"]
 
+_frontend_port = os.environ.get("E2E_FRONTEND_PORT", "5173")
+_backend_port = os.environ.get("E2E_BACKEND_PORT", "8000")
 CSRF_TRUSTED_ORIGINS = [
     "http://127.0.0.1:5173",
     "http://localhost:5173",
     "http://127.0.0.1:8000",
     "http://localhost:8000",
+    f"http://127.0.0.1:{_frontend_port}",
+    f"http://localhost:{_frontend_port}",
+    f"http://127.0.0.1:{_backend_port}",
+    f"http://localhost:{_backend_port}",
 ]
 
 # Le serveur Django doit répondre au proxy Vite (Host: 127.0.0.1:5173).

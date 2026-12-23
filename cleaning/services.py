@@ -3,7 +3,7 @@
 import logging
 import zipfile
 import xml.etree.ElementTree as ET
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 
 from django.core.exceptions import ValidationError
@@ -182,6 +182,231 @@ def sync_all_families():
         for key in report:
             report[key] += sub.get(key, 0)
     return report
+
+
+# ── Quotas et progression ─────────────────────────────────────────────────────
+
+
+def get_cleaning_settings():
+    from cleaning.models import CleaningSettings
+
+    return CleaningSettings.get_solo()
+
+
+def effective_quota(family, slot_type_code, settings=None):
+    """Quota annuel effectif de la famille pour un type de créneau.
+
+    Override famille s'il est défini, sinon quota global (÷2 si monoparentale).
+    """
+    if settings is None:
+        settings = get_cleaning_settings()
+    if slot_type_code == MENAGE_CODE:
+        override = family.quota_menage_override
+        global_quota = settings.quota_menage
+    elif slot_type_code == LESSIVE_CODE:
+        override = family.quota_lessive_override
+        global_quota = settings.quota_lessive
+    else:
+        raise ValidationError("Type de créneau inconnu.")
+
+    if override is not None:
+        return Decimal(override)
+    quota = Decimal(global_quota)
+    if family.is_single_parent:
+        quota = quota / Decimal(2)
+    return quota
+
+
+def _progress_for_type(family, slot_type_code, attendu, today):
+    assignments = FamilyCleaningAssignment.objects.filter(
+        family=family, slot__slot_type__code=slot_type_code
+    ).select_related("slot")
+    realise = Decimal("0")
+    planifie = Decimal("0")
+    for assignment in assignments:
+        if assignment.slot.date < today:
+            realise += assignment.share
+        else:
+            planifie += assignment.share
+    if realise >= attendu:
+        status = "termine"
+    elif realise + planifie >= attendu:
+        status = "planifie"
+    else:
+        status = "non_planifie"
+    return {
+        "realise": realise,
+        "planifie": planifie,
+        "attendu": attendu,
+        "status": status,
+    }
+
+
+def family_progress(family, settings=None, today=None):
+    """Progression ménage et lessive d'une famille."""
+    if settings is None:
+        settings = get_cleaning_settings()
+    if today is None:
+        today = date.today()
+    return {
+        MENAGE_CODE: _progress_for_type(
+            family,
+            MENAGE_CODE,
+            effective_quota(family, MENAGE_CODE, settings),
+            today,
+        ),
+        LESSIVE_CODE: _progress_for_type(
+            family,
+            LESSIVE_CODE,
+            effective_quota(family, LESSIVE_CODE, settings),
+            today,
+        ),
+    }
+
+
+def _person_name(person):
+    firstname = (person.firstname or "").strip()
+    lastname = (person.lastname or "").strip()
+    full = f"{firstname} {lastname}".strip()
+    if full:
+        return full
+    return person.user.username if person.user else ""
+
+
+def family_parents(family):
+    """Noms 'Prénom Nom' des représentants légaux de la famille."""
+    members = family.members.select_related(
+        "legal_representative__user"
+    ).order_by("id")
+    return [_person_name(m.legal_representative) for m in members]
+
+
+def family_pupils(family):
+    """Élèves liés aux représentants légaux de la famille."""
+    rep_ids = list(
+        family.members.values_list("legal_representative_id", flat=True)
+    )
+    if not rep_ids:
+        return []
+    pupil_ids = (
+        PupilLegalRepresentative.objects.filter(legal_representative_id__in=rep_ids)
+        .values_list("pupil_id", flat=True)
+        .distinct()
+    )
+    pupils = Pupil.objects.filter(pk__in=list(pupil_ids)).order_by("id")
+    return [f"{p.firstname} {p.lastname}".strip() for p in pupils]
+
+
+def active_families_count():
+    """Familles ayant au moins un élève rattaché à un de leurs représentants."""
+    from registration.models import PupilLegalRepresentative
+
+    family_ids = (
+        PupilLegalRepresentative.objects.filter(
+            legal_representative__family_member__isnull=False
+        )
+        .values_list("legal_representative__family_member__family_id", flat=True)
+        .distinct()
+    )
+    return Family.objects.filter(pk__in=list(family_ids)).count()
+
+
+def dashboard_campaign():
+    """Campagne active, sinon celle du dernier créneau, sinon la dernière créée."""
+    campaigns = list(CleaningCampaign.objects.all().order_by("-start_date", "-id"))
+    for campaign in campaigns:
+        if campaign.is_active:
+            return campaign
+    latest_slot = (
+        CleaningSlot.objects.select_related("campaign").order_by("-date", "-id").first()
+    )
+    if latest_slot is not None:
+        return latest_slot.campaign
+    return campaigns[0] if campaigns else None
+
+
+def dashboard_payload(today=None):
+    """Données du tableau de bord Ménage."""
+    if today is None:
+        today = date.today()
+    campaign = dashboard_campaign()
+
+    if campaign is None:
+        return {
+            "campaign": None,
+            "kpis": {
+                "total_slots": 0,
+                "assigned_slots": 0,
+                "unassigned_slots": 0,
+                "active_families": active_families_count(),
+            },
+            "progress": {
+                MENAGE_CODE: {"total": 0, "assigned": 0, "unassigned": 0},
+                LESSIVE_CODE: {"total": 0, "assigned": 0, "unassigned": 0},
+            },
+            "alerts": {
+                "unassigned_next_two_weeks": {MENAGE_CODE: 0, LESSIVE_CODE: 0},
+                "unassigned_slots": [],
+            },
+        }
+
+    slots = list(
+        CleaningSlot.objects.filter(campaign=campaign)
+        .select_related("slot_type")
+        .prefetch_related("assignments")
+        .order_by("date", "slot_type__code", "id")
+    )
+
+    total_slots = len(slots)
+    assigned_slots = sum(1 for s in slots if len(s.assignments.all()) > 0)
+    unassigned_slots = total_slots - assigned_slots
+
+    progress = {
+        MENAGE_CODE: {"total": 0, "assigned": 0, "unassigned": 0},
+        LESSIVE_CODE: {"total": 0, "assigned": 0, "unassigned": 0},
+    }
+    horizon = today + timedelta(days=14)
+    next_two_weeks = {MENAGE_CODE: 0, LESSIVE_CODE: 0}
+    alert_slots = []
+
+    for slot in slots:
+        code = slot.slot_type.code
+        if code not in progress:
+            progress[code] = {"total": 0, "assigned": 0, "unassigned": 0}
+        has_assignment = len(slot.assignments.all()) > 0
+        progress[code]["total"] += 1
+        if has_assignment:
+            progress[code]["assigned"] += 1
+        else:
+            progress[code]["unassigned"] += 1
+            if today <= slot.date <= horizon:
+                next_two_weeks[code] = next_two_weeks.get(code, 0) + 1
+                alert_slots.append(slot)
+
+    alert_payload = [
+        {
+            "id": slot.id,
+            "date": slot.date.isoformat(),
+            "slot_type": slot.slot_type.code,
+            "slot_type_label": slot.slot_type.label,
+        }
+        for slot in sorted(alert_slots, key=lambda s: (s.date, s.id))[:20]
+    ]
+
+    return {
+        "campaign": {"id": campaign.id, "name": campaign.name},
+        "kpis": {
+            "total_slots": total_slots,
+            "assigned_slots": assigned_slots,
+            "unassigned_slots": unassigned_slots,
+            "active_families": active_families_count(),
+        },
+        "progress": progress,
+        "alerts": {
+            "unassigned_next_two_weeks": next_two_weeks,
+            "unassigned_slots": alert_payload,
+        },
+    }
 
 
 # ── Import .ods ───────────────────────────────────────────────────────────────

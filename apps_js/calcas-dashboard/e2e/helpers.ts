@@ -8,6 +8,9 @@ export const DATE_LESSIVE = "2026-12-25"; // vendredi
 export const MENAGE_USER = { username: "menage_e2e", password: "e2e-menage-2026" };
 export const PARENT_USER = { username: "parent_e2e", password: "e2e-parent-2026" };
 
+/** Base API (surchargée par playwright.config.ts si les ports par défaut sont pris). */
+export const API_BASE = process.env.E2E_API_URL ?? "http://127.0.0.1:8000";
+
 const REPO_ROOT = new URL("../../../", import.meta.url).pathname;
 
 export const ODS_PATH =
@@ -109,7 +112,7 @@ export async function apiLogin(
     request: APIRequestContext,
     user: { username: string; password: string },
 ) {
-    const res = await request.post("http://127.0.0.1:8000/api/login/", {
+    const res = await request.post(`${API_BASE}/api/login/`, {
         data: { username: user.username, password: user.password },
     });
     expect(res.status()).toBe(200);
