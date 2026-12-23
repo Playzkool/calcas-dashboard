@@ -22,8 +22,8 @@
 |---|---|---|---|
 | F1 | Import `.ods` + génération des créneaux | Upload `jours-26-27.ods` → 1 ménage/jour d'ouverture + 1 lessive chaque mardi/vendredi | Socle `cleaning` + `Family` |
 | F2 | Calendrier + affectation manuelle | Vue mensuelle des créneaux, affecter / réaffecter une famille, corriger un créneau passé | F1 |
-| F3 | Quotas (admin Django) | 4 quotas globaux + override par famille | Familles |
-| F4 | Familles + avancement + détail | Liste des familles, double barre ménage/lessive, statut, écran Détail | Familles + F2 |
+| F3 | Quotas | 2 quotas globaux (ménage, lessive) + override par famille ; mono = ÷2 auto ; éditables par l'équipe Ménage (app) et dans l'admin Django | Familles |
+| F4 | Familles + avancement + détail | Liste des familles, double barre ménage/lessive, statut, écran Détail (quota de la famille modifiable par l'équipe Ménage ; pas les notifications) | Familles + F2 |
 | F5 | Tableau de bord | KPI campagne, progression, alertes | F1–F4 |
 | F6 | Répartition automatique | Tour à tour par famille, période, règle de janvier, ne touche pas les créneaux passés | F1 + F3 + F2 |
 | F7 | Vue Parent | Score ménage/lessive, créneaux à venir, réalisés, préférence de notification, tuto | Familles liées aux parents + affectations |
@@ -59,10 +59,11 @@ L'équipe Ménage importe les jours d'ouverture et voit ses 211 créneaux ; elle
 
 ### Étape 2 — Les familles et les quotas (F3 + F4 + F5)
 
-L'équipe voit l'avancement de chaque famille (ménage et lessive séparés), l'admin règle les quotas. Toujours en manuel.
-- Admin Django : quotas globaux (4 champs) + quota personnalisé par famille.
-- Écran Familles (04) + écran Détail famille (07).
-- Tableau de bord (01) : KPI et alertes.
+L'équipe voit l'avancement de chaque famille (ménage et lessive séparés) et règle les quotas. Toujours en manuel.
+- Quotas globaux : 2 champs (ménage / an, lessive / an) — biparentale par défaut (8 / 4 proposés), monoparentale = ÷2 automatique ; un binôme compte 0,5 pour chacune des 2 familles. Éditables dans l'app par l'équipe Ménage et dans l'admin Django.
+- Quota propre à une famille (override), modifiable par l'équipe Ménage depuis l'écran Détail ; le défaut reste affiché.
+- Écran Familles (04) + écran Détail famille (07). L'équipe Ménage ne modifie pas les notifications des familles.
+- Tableau de bord (01) : KPI campagne (familles actives = au moins un élève actif dans la campagne en cours) + alertes (créneaux non planifiés dans les 2 prochaines semaines, affichées sans mail).
 
 ### Étape 3 — L'inscription des parents aux créneaux (F10)
 
@@ -100,7 +101,7 @@ Seulement quand les quotas sont fiables.
 3. Outil actuel de l'équipe Ménage (Excel partagé ?) — pour caler l'arrêt du fichier avec l'étape 1.
 4. Mode « proposition » de l'algorithme (étape 6) : oui / non.
 5. Phrase incomplète du doc relu : « il ne faut affecter que les créneaux qui ont… » (lecture proposée : « qui n'ont pas encore été affectés »).
-6. Valeurs de quotas par défaut (8/4/4/2) et contenu du tuto à valider avec l'équipe Ménage.
+6. Valeurs de quotas par défaut (8 ménage / 4 lessive, biparentale) et contenu du tuto à valider avec l'équipe Ménage.
 7. Rappels mail J−7 / J−1 en V1 ou après ?
 
 ---

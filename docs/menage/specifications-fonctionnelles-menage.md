@@ -86,7 +86,7 @@ Une **famille** représente un **foyer** — un groupe de personnes qui partagen
 | Famille Martin | Mme Martin | Julien |
 | Famille Leroux | M. Leroux, Mme Leroux | Chloé, Mohamed, Sara |
 
-**Point important** : une famille peut être **mono-parentale** (un seul parent responsable). Dans ce cas, **tous ses quotas ménage sont divisés par 2** automatiquement.
+**Point important** : une famille peut être **mono-parentale** (un seul parent responsable). Dans ce cas, **tous ses quotas (ménage et lessive) sont divisés par 2** automatiquement.
 
 ### Qui crée les familles ?
 
@@ -131,12 +131,12 @@ Vue d'ensemble de la campagne en cours. 4 KPI en haut, progression par type de c
 - **211 créneaux** au total dans la campagne (140 ménage + 71 lessive)
 - **140 déjà répartis** (le ménage entièrement, la lessive en attente)
 - **71 créneaux non répartis** (tous en lessive, à planifier)
-- **47 familles actives**
+- **47 familles actives** (famille ayant au moins un élève actif dans la campagne en cours)
 
 **Ce que l'équipe Ménage peut faire depuis cet écran :**
 - Cliquer sur « Importer des créneaux » pour aller à l'écran d'import
 - Cliquer sur « Familles » pour aller à la liste des familles
-- Voir les alertes à traiter (créneaux en attente d'affectation, rappel du samedi)
+- Voir les alertes à traiter (créneaux en attente d'affectation, créneaux non planifiés dans les 2 prochaines semaines) — affichage dès l'étape 2 ; l'envoi du mail du samedi est l'étape F8
 - **Rappel du samedi** : chaque samedi, l'équipe Ménage reçoit une notification s'il reste des créneaux non planifiés dans les deux prochaines semaines (ménage et lessive)
 
 ### 4.2 Équipe Ménage — Calendrier mensuel
@@ -198,21 +198,22 @@ Configuration de l'application. **2 sections**, pas de zone dangereuse.
 
 **Section 1 — Quotas de créneaux par famille et par an :**
 
-4 champs directs : ménage bi, ménage mono, lessive bi, lessive mono.
+**2 quotas globaux** : un quota de **ménage** et un quota de **lessive** (par famille, par an). Pas de quota « bi » vs « mono » : une famille **monoparentale** voit ses quotas ÷ 2 automatiquement.
 
-| Type | Composition | Quota par défaut |
+| Type | Quota par défaut (biparentale) | Monoparentale |
 |---|---|---|
-| Ménage | famille biparentale | 8 créneaux/an |
-| Ménage | famille monoparentale | 4 créneaux/an (÷ 2) |
-| Lessive | famille biparentale | 4 créneaux/an |
-| Lessive | famille monoparentale | 2 créneaux/an (÷ 2) |
+| Ménage | 8 créneaux/an | 4 (÷ 2 auto) |
+| Lessive | 4 créneaux/an | 2 (÷ 2 auto) |
 
-> **À valider avec l'équipe Ménage** — ces valeurs par défaut sont des propositions.
+- Un créneau ménage en **binôme** compte **0,5** de quota pour chacune des deux familles.
+- **Modifiables par l'équipe Ménage** (dans l'app) et dans l'admin Django.
+
+> **Valeurs par défaut à valider avec l'équipe Ménage** (propositions).
 
 **Section 2 — Quotas personnalisés par famille :**
 
 - Par défaut, chaque famille suit les quotas globaux ci-dessus.
-- Un **quota propre à une famille** (ménage / lessive) peut être saisi : il remplace le quota global pour cette famille uniquement. Réglable aussi depuis l'écran Détail de la famille (4.7).
+- Un **quota propre à une famille** (ménage / lessive) peut être saisi : il remplace le quota global pour cette famille uniquement. Réglable par l'équipe Ménage depuis l'écran Détail de la famille (4.7) et dans l'admin Django.
 
 **Section 3 — Algorithme de répartition :**
 
@@ -253,8 +254,8 @@ Vue lecture seule pour les représentants légaux. Le parent voit son score, ses
 **Éléments affichés :**
 - Identité : parents, enfants, campagne en cours
 - **Deux blocs d'avancement distincts** (Ménage / Lessive) avec barres réalisés/planifiés et statut
-- **Quotas de la famille** : ménage / an et lessive / an, modifiables (override du quota global ; le défaut reste affiché)
-- **Notifications** : interrupteur « Notification automatique pour cette famille » (désactivable)
+- **Quotas de la famille** : ménage / an et lessive / an, **modifiables par l'équipe Ménage depuis cet écran** (override du quota global ; le défaut reste affiché)
+- **Notifications** : interrupteur « Notification automatique pour cette famille » — **non modifiable par l'équipe Ménage** (géré par le parent dans sa vue et par l'admin Django)
 - **Créneaux de la famille** : tableau date / type / horaire / état
 
 ### 4.8 Parent — Tuto ménage
