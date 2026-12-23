@@ -35,7 +35,8 @@ function parseQuotaInput(raw: string): number | null | "invalid" {
     const trimmed = raw.trim().replace(",", ".");
     if (trimmed === "") return null;
     const value = Number(trimmed);
-    if (!Number.isFinite(value) || value < 0) return "invalid";
+    // Les quotas se saisissent en entiers (le backend refuse les décimaux).
+    if (!Number.isInteger(value) || value < 0 || value > 99) return "invalid";
     return value;
 }
 
@@ -243,7 +244,7 @@ export function CleaningFamilyDetail({
                         onChange={(e) => setQuotaMenage(e.target.value)}
                         placeholder={`Défaut : ${formatNumberFr(detail.quota_menage)}`}
                         helperText={`Défaut effectif : ${formatNumberFr(detail.quota_menage)}`}
-                        slotProps={{ htmlInput: { min: 0, step: 0.5 } }}
+                        slotProps={{ htmlInput: { min: 0, max: 99, step: 1 } }}
                         sx={{ minWidth: 200 }}
                     />
                     <TextField
@@ -254,7 +255,7 @@ export function CleaningFamilyDetail({
                         onChange={(e) => setQuotaLessive(e.target.value)}
                         placeholder={`Défaut : ${formatNumberFr(detail.quota_lessive)}`}
                         helperText={`Défaut effectif : ${formatNumberFr(detail.quota_lessive)}`}
-                        slotProps={{ htmlInput: { min: 0, step: 0.5 } }}
+                        slotProps={{ htmlInput: { min: 0, max: 99, step: 1 } }}
                         sx={{ minWidth: 200 }}
                     />
                 </Stack>

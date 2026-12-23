@@ -21,7 +21,8 @@ function parseQuotaInput(raw: string): number | "invalid" {
     const trimmed = raw.trim().replace(",", ".");
     if (trimmed === "") return "invalid";
     const value = Number(trimmed);
-    if (!Number.isFinite(value) || value < 0) return "invalid";
+    // Les quotas se saisissent en entiers (le backend refuse les décimaux).
+    if (!Number.isInteger(value) || value < 1 || value > 99) return "invalid";
     return value;
 }
 
@@ -118,7 +119,7 @@ export function CleaningQuotas() {
                         size="small"
                         value={quotaMenage}
                         onChange={(e) => setQuotaMenage(e.target.value)}
-                        slotProps={{ htmlInput: { min: 0, step: 0.5 } }}
+                        slotProps={{ htmlInput: { min: 1, max: 99, step: 1 } }}
                         helperText={`Valeur actuelle : ${currentMenage} créneaux de ménage par an`}
                     />
                     <TextField
@@ -127,7 +128,7 @@ export function CleaningQuotas() {
                         size="small"
                         value={quotaLessive}
                         onChange={(e) => setQuotaLessive(e.target.value)}
-                        slotProps={{ htmlInput: { min: 0, step: 0.5 } }}
+                        slotProps={{ htmlInput: { min: 1, max: 99, step: 1 } }}
                         helperText={`Valeur actuelle : ${currentLessive} créneaux de lessive par an`}
                     />
                     <Typography variant="caption" color="text.secondary">
