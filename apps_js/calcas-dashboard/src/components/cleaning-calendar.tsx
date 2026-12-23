@@ -633,13 +633,22 @@ export function CleaningCalendar() {
 
                         <Divider sx={{ my: 2 }} />
 
-                        <Typography variant="subtitle2" sx={{ mb: 1 }}>
-                            Ajouter une famille
-                        </Typography>
-                        <FamilyPicker
-                            families={availableFamilies}
-                            onPick={(f) => void handleAssign(f)}
-                        />
+                        {selectedSlot.assignments.length >=
+                        (selectedSlot.slot_type.code === "lessive" ? 1 : 2) ? (
+                            <Typography variant="body2" color="text.secondary">
+                                Créneau complet : aucune autre famille ne peut être ajoutée.
+                            </Typography>
+                        ) : (
+                            <>
+                                <Typography variant="subtitle2" sx={{ mb: 1 }}>
+                                    Ajouter une famille
+                                </Typography>
+                                <FamilyPicker
+                                    families={availableFamilies}
+                                    onPick={(f) => void handleAssign(f)}
+                                />
+                            </>
+                        )}
 
                         <Divider sx={{ my: 2 }} />
 

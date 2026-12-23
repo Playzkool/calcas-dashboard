@@ -106,11 +106,11 @@ class AssignmentRulesTestCase(CleaningTestMixin, TestCase):
         assign_family(slot, f1)
         # Solo -> binôme avec f2
         assign_family(slot, f2)
-        # On retire f2 : f1 reste à 0.5 (choix acté)
+        # On retire f2 : la famille f1 restante récupère la part complète (1.0).
         assignment_f2 = slot.assignments.get(family=f2)
         unassign(assignment_f2)
         remaining = slot.assignments.get(family=f1)
-        self.assertEqual(remaining.share, 0.5)
+        self.assertEqual(remaining.share, 1.0)
 
     def test_third_family_raises(self):
         slot = self.make_slot()

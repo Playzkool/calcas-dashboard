@@ -218,6 +218,8 @@ const cleaningSlice = createSlice({
                 );
                 if (slot) {
                     slot.assignments = slot.assignments.filter((a) => a.id !== action.payload);
+                    // Un binôme qui perd une famille laisse l'autre en solo (part 1).
+                    if (slot.assignments.length === 1) slot.assignments[0].share = 1;
                     slot.status = slot.assignments.length ? "affecte" : "a_affecter";
                 }
             })

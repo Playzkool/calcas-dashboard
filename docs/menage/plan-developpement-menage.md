@@ -44,9 +44,9 @@ L'équipe Ménage importe les jours d'ouverture et voit ses 211 créneaux ; elle
 - **Ménage** : 1 famille seule = **1** créneau, ou **binôme** = 2 familles × **0,5** chacune. **Lessive** : 1 famille = 1, jamais de binôme.
 - L'équipe choisit sur le créneau : solo ou binôme + la/les famille(s). Elle peut **désaffecter** une famille.
 - **Pas d'historique** : désaffecter supprime l'affectation ; réaffecter remplace.
-- **Retrait d'une famille d'un binôme** : l'autre famille **reste à 0,5** (choix de simplicité, à proposer ensuite au métier avec la contrepartie : pouvoir ajouter facilement une 2ᵉ famille à un créneau déjà affecté).
+- **Retrait d'une famille d'un binôme** : la famille restante **récupère tout le créneau (part 1)** — le créneau redevient un solo (décision Seba, remplace le « reste à 0,5 »). Un binôme incomplet n'est donc plus possible.
+- Quand le nombre maximal de familles est atteint (2 en binôme, 1 en lessive), **le sélecteur de famille disparaît** (« Créneau complet ») au lieu de laisser tenter une affectation refusée.
 - Les quotas/avancements comptent en demi-créneaux (`3,5 / 8`).
-- ⚠️ **Indicateur à ajouter plus tard** : repérer les créneaux restés à 0,5 (binômes incomplets).
 
 **Contenu**
 - App `cleaning/` : modèles `Family`, `FamilyMember`, `CleaningSlotType`, `CleaningCampaign`, `CleaningSlot`, `FamilyCleaningAssignment` (avec part 1 / 0,5) + migration + admin Django.
@@ -85,13 +85,12 @@ On ouvre la vue Parent quand les plannings sont corrects. Lecture seule, sans em
 ## Points à trancher
 
 1. **Création des prochaines familles** — ✅ tranché 2026-12-17 : automatique (rattachement à la création/modification d'un élève ou représentant légal), regroupement par élève commun, monoparentale déduite (1 seul représentant légal). La recomposition familiale complexe reste hors périmètre V1 (cf. spec §7).
-2. **Indicateur créneaux à 0,5** (binômes incomplets) — à faire plus tard.
-3. Nom de la branche Git (suggestion : `feature/cleaning-module`).
-4. Outil actuel de l'équipe Ménage (Excel partagé ?) — pour caler l'arrêt du fichier avec l'étape 1.
-5. Mode « proposition » de l'algorithme (étape 3) : oui / non.
-6. Phrase incomplète du doc relu : « il ne faut affecter que les créneaux qui ont… » (lecture proposée : « qui n'ont pas encore été affectés »).
-7. Valeurs de quotas par défaut (8/4/4/2) et contenu du tuto à valider avec l'équipe Ménage.
-8. Rappels mail J−7 / J−1 en V1 ou après ?
+2. Nom de la branche Git (suggestion : `feature/cleaning-module`).
+3. Outil actuel de l'équipe Ménage (Excel partagé ?) — pour caler l'arrêt du fichier avec l'étape 1.
+4. Mode « proposition » de l'algorithme (étape 3) : oui / non.
+5. Phrase incomplète du doc relu : « il ne faut affecter que les créneaux qui ont… » (lecture proposée : « qui n'ont pas encore été affectés »).
+6. Valeurs de quotas par défaut (8/4/4/2) et contenu du tuto à valider avec l'équipe Ménage.
+7. Rappels mail J−7 / J−1 en V1 ou après ?
 
 ---
 

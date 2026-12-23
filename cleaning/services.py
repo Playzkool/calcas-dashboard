@@ -76,8 +76,17 @@ def assign_family(slot, family):
 
 @transaction.atomic
 def unassign(assignment):
-    """Supprime une affectation. Les autres parts ne sont pas modifiées."""
+    """Supprime une affectation.
+
+    Si un binôme perd une famille, l'autre famille récupère la part complète
+    (1.0) : le créneau redevient un solo.
+    """
+    slot = assignment.slot
     assignment.delete()
+    remaining = list(slot.assignments.all())
+    if len(remaining) == 1 and remaining[0].share != Decimal("1.0"):
+        remaining[0].share = Decimal("1.0")
+        remaining[0].save(update_fields=["share"])
 
 
 # ── Familles ──────────────────────────────────────────────────────────────────
