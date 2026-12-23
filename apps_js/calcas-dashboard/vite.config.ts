@@ -9,8 +9,8 @@ export default defineConfig(({ mode }) =>  {
         plugins: [react()],
         server: {
             proxy: {
-                "/api": "http://127.0.0.1:8000",
-                "/media": "http://127.0.0.1:8000",
+                "/api": process.env.E2E_API_URL ?? "http://127.0.0.1:8000",
+                "/media": process.env.E2E_API_URL ?? "http://127.0.0.1:8000",
             },
         },
         resolve: {
