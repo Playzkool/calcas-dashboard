@@ -165,6 +165,15 @@ export function CleaningCalendar() {
         dispatch(fetchCleaningTypes());
     }, [dispatch]);
 
+    // Si l'ouverture d'un créneau survient alors que la liste des familles est vide
+    // (échec réseau/API au premier chargement), on retente : sinon le sélecteur
+    // reste sans options.
+    useEffect(() => {
+        if (selectedId !== null && families.length === 0) {
+            dispatch(fetchCleaningFamilies());
+        }
+    }, [dispatch, selectedId, families.length]);
+
     // Campagne par défaut : la campagne active (la plus récente en repli).
     const defaultCampaignId: number | null =
         campaigns.find((c) => c.is_active)?.id ?? campaigns[campaigns.length - 1]?.id ?? null;
@@ -749,6 +758,7 @@ function FamilyPicker({
                 getOptionLabel={(option) => option.name}
                 isOptionEqualToValue={(option, selected) => option.id === selected.id}
                 onChange={(_e, next) => setValue(next)}
+                noOptionsText="Aucune famille disponible"
                 renderInput={(params) => <TextField {...params} label="Famille" size="small" />}
             />
             <Button
