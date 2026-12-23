@@ -91,7 +91,8 @@ const EXTRA_DOC_FIELDS = [
     "document_2", "document_3", "document_4", "document_5",
     "document_6", "document_7", "document_8", "document_9", "document_10",
 ] as const;
-type ExtraDocField = typeof EXTRA_DOC_FIELDS[number];
+type ExtraDocField = (typeof EXTRA_DOC_FIELDS)[number];
+export type { ExtraDocField };
 
 const MAX_DOCUMENTS = 10;
 

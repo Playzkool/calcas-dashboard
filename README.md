@@ -276,6 +276,11 @@ python manage.py test tests --settings=project.test_settings
 
 ---
 
+## Documentation
+
+- [`docs/menage/`](docs/menage/README.md) — Module Ménage : spécifications fonctionnelles, note technique, modèle de données, plan de développement (5 étapes) et maquettes.
+- [`docs/import_parents/`](docs/import_parents/README.md) — Import annuel des contacts parents.
+
 ## Structure du projet
 
 ```

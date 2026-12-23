@@ -19,13 +19,19 @@ import logo from "../assets/logo.png";
 
 const DRAWER_WIDTH = 220;
 
-export type Page = "registration" | "registrations-list" | "legal-representatives" | "account";
+export type Page =
+    | "registration"
+    | "registrations-list"
+    | "legal-representatives"
+    | "cleaning-calendar"
+    | "account";
 
 const NAV_ITEMS: { label: string; page: Page; role: UserRole }[] = [
     { label: "Inscription", page: "registration", role: "legal_representative" },
     { label: "Mon compte", page: "account", role: "legal_representative" },
     { label: "Inscriptions", page: "registrations-list", role: "registration_supervisor" },
     { label: "Représentants légaux", page: "legal-representatives", role: "registration_supervisor" },
+    { label: "Calendrier", page: "cleaning-calendar", role: "menage_team" },
 ];
 
 interface LayoutProps {
@@ -39,7 +45,8 @@ interface LayoutProps {
 }
 
 export function Layout({ mode, onToggleMode, user, onLogout, page, onNavigate, children }: LayoutProps) {
-    const navItems = NAV_ITEMS.filter((item) => item.role === user.role);
+    const userRoles = user.roles && user.roles.length > 0 ? user.roles : [user.role];
+    const navItems = NAV_ITEMS.filter((item) => userRoles.includes(item.role));
     const [mobileOpen, setMobileOpen] = useState(false);
 
     const drawerContent = (
