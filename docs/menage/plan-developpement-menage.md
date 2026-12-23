@@ -29,7 +29,7 @@
 | F7 | Vue Parent | Score ménage/lessive, créneaux à venir, réalisés, préférence de notification, tuto | Familles liées aux parents + affectations |
 | F8 | Notifications | Rappels mail aux familles (désactivables) + alerte du samedi à l'équipe | F7 + SMTP |
 | F9 | Tuto ménage | Page d'aide statique | — |
-| F10 | Saisie des parents / familles | Saisie des parents (et création/mise à jour des familles) pour les nouveaux élèves par l'équipe pédagogique | Familles + auto-sync |
+| F10 | Inscription des parents aux créneaux | Les parents s'inscrivent eux-mêmes : ils choisissent un créneau et le mode **solo** ou **binôme**. Un créneau pris en solo est verrouillé pour les autres familles (mutex / concurrence à gérer côté serveur). | F2 + F7 |
 
 **Socle (invisible)** : app `cleaning/`, modèles, lien famille ↔ `LegalRepresentative`, groupe `menage_team`, enregistrement admin, droits par rôle.
 
@@ -64,10 +64,14 @@ L'équipe voit l'avancement de chaque famille (ménage et lessive séparés), l'
 - Écran Familles (04) + écran Détail famille (07).
 - Tableau de bord (01) : KPI et alertes.
 
-### Étape 3 — La saisie des parents (F10)
+### Étape 3 — L'inscription des parents aux créneaux (F10)
 
-L'équipe pédagogique saisit les parents / familles des nouveaux élèves.
-- Saisie des parents et rattachement aux familles (selon les règles de l'étape 1 : parents d'un même élève = une famille, nom = nom du premier enfant, monoparentale déduite).
+Les parents choisissent eux-mêmes leurs créneaux depuis l'app (en plus de l'affectation manuelle par l'équipe Ménage de l'étape 1).
+- Le parent choisit un créneau libre et le mode : **solo** (part 1) ou **binôme** (part 0,5, ouvert à une 2ᵉ famille).
+- **Verrou solo** : un créneau choisi en solo n'est plus proposé aux autres parents.
+- **Concurrence / mutex** : deux parents qui valident le même créneau en même temps doivent être arbitrés côté serveur (transaction + contrainte de base) — un seul gagne, l'autre reçoit un message clair.
+- Le binôme se comporte comme à l'étape 1 : 2 familles max, 0,5 chacune ; si une famille se retire, l'autre récupère la part pleine (1).
+- Cohérence avec l'équipe Ménage : elle garde la main (désaffecter / réaffecter un créneau pris par un parent).
 
 ### Étape 4 — Les parents (F7 + F9)
 
@@ -97,6 +101,7 @@ Seulement quand les quotas sont fiables.
 5. Phrase incomplète du doc relu : « il ne faut affecter que les créneaux qui ont… » (lecture proposée : « qui n'ont pas encore été affectés »).
 6. Valeurs de quotas par défaut (8/4/4/2) et contenu du tuto à valider avec l'équipe Ménage.
 7. Rappels mail J−7 / J−1 en V1 ou après ?
+8. F10 (inscription des parents) : un parent peut-il annuler/échanger un créneau qu'il a pris lui-même ? Délai limite ?
 
 ---
 
